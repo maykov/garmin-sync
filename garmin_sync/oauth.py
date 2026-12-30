@@ -3,7 +3,7 @@
 The claude.ai connector (and Claude Code) find this on their own: /mcp answers 401 with a WWW-Authenticate header that points
 at /.well-known/oauth-protected-resource; they read /.well-known/oauth-authorization-server, register (RFC 7591), send the
 owner to /oauth/authorize, where the approval password is asked, and swap the code (PKCE S256 only) for tokens at /oauth/token.
-- Redirects only to claude.ai / claude.com over https, or to a loopback address (Claude Code's local callback).
+- Redirects only to claude.ai / claude.com / agent.meta.ai (Meta AI Muse) over https, or to a loopback address (Claude Code's local callback).
 - Tokens are random, stored only as sha256 in ~/.config/garmin-sync/oauth.json (600): access 8 h, refresh 90 days, rotated.
 - Every token is bound to the password in ~/.config/garmin-sync/password (re-read on every check): changing it logs every
   client out; deleting oauth.json does the same. A missing or empty password file means nobody can authorize, ever.
@@ -50,7 +50,7 @@ FAIL_PER_IP = (10, 900)          # wrong passwords per client IP per 15 min -> t
 FAIL_WINDOW = 3600               # wrong passwords from everyone in this window grow the delay ...
 MAX_FAIL_DELAY = 10.0            # ... up to this many seconds
 MAX_PW_INFLIGHT = 3              # concurrent password checks
-REDIRECT_HOSTS = ("claude.ai", "claude.com")
+REDIRECT_HOSTS = ("claude.ai", "claude.com", "agent.meta.ai")
 AUTH_KEYS = ("response_type", "client_id", "redirect_uri", "code_challenge", "code_challenge_method", "state", "scope",
              "resource")
 
@@ -252,7 +252,7 @@ class OAuth:
         if (not isinstance(uris, list) or not uris or len(uris) > MAX_URIS
                 or not all(isinstance(u, str) and redirect_ok(u) for u in uris)):
             return _json({"error": "invalid_redirect_uri", "error_description":
-                          f"1..{MAX_URIS} URIs: https claude.ai / claude.com or a loopback address only"}, 400)
+                          f"1..{MAX_URIS} URIs: https claude.ai / claude.com / agent.meta.ai or a loopback address only"}, 400)
         now = time.time(); ip = client_ip(request, self.public_port)
         self._regs[:] = [(t, i) for t, i in self._regs if now - t < 3600]
         if sum(i == ip for _, i in self._regs) >= REG_PER_IP_HOUR:
